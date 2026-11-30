@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>DactyloRun — course de frappe</title>
+<style>
+:root {
+  --night: #070a16;
+  --panel: #10152a;
+  --line: #262e4c;
+  --chalk: #e8ebf5;
+  --muted: #9aa1bd;
+  --red: #ff3352;
+  --sodium: #ffc629;
+  --green: #4ee08c;
+  --nitro: #a259ff;
+  --nitro-glow: #29e3ff;
+  --accent: var(--sodium);
+  --car: var(--red);
+
+  --f-mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --f-num: "Bahnschrift", "DIN Condensed", "DIN Alternate", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", "DejaVu Sans Condensed", sans-serif;
+  --f-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+
+  --r-s: 6px;
+  --r-m: 12px;
+}
+body.nitro { --accent: var(--nitro-glow); --car: var(--nitro); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 500px at 50% -120px, #1a2150 0%, transparent 70%),
+    var(--night);
+  color: var(--chalk);
+  font-family: var(--f-ui);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+:focus-visible { outline: 3px solid var(--sodium); outline-offset: 3px; border-radius: 4px; }
+
+.shell { width: min(1100px, 100% - 32px); margin: 0 auto; padding: 20px 0 40px; }
+
+/* ---------- barre du haut ---------- */
+.topbar {
+  display: flex; align-items: center; gap: 16px 24px; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.brand {
+  font-family: var(--f-num); font-stretch: condensed; font-weight: 800; font-style: italic;
+  font-size: 2rem; line-height: 1; letter-spacing: .01em; margin: 0;
+  color: var(--chalk);
+  text-shadow: 0 0 18px rgba(255, 51, 82, .55);
+}
+.brand::after {
+  content: ""; display: block; height: 4px; margin-top: 6px; width: 100%;
+  background: repeating-linear-gradient(90deg, var(--red) 0 12px, var(--chalk) 12px 24px);
+  transform: skewX(-20deg);
+}
+.settings { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
+.seg button {
+  min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--muted); font: 600 .95rem var(--f-ui); white-space: nowrap;
+  transition: background-color .2s ease-out, color .2s ease-out;
+}
+.seg.compact button { padding: 0 11px; }
+.seg button[aria-checked="true"] { background: var(--sodium); color: #1a1300; }
+.seg button:hover:not([aria-checked="true"]) { color: var(--chalk); }
+.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; color: var(--chalk); font-size: .95rem; }
+.switch input { appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); position: relative; cursor: pointer; transition: background-color .2s ease-out; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: transform .2s ease-out, background-color .2s ease-out; }
+.switch input:checked { background: rgba(255, 198, 41, .25); border-color: var(--sodium); }
+.switch input:checked::after { transform: translateX(18px); background: var(--sodium); }
+.best-top { margin: 0 0 0 auto; color: var(--muted); font-size: .95rem; }
+.best-top b { font-family: var(--f-num); font-stretch: condensed; font-weight: 800; font-size: 1.5rem; color: var(--sodium); margin: 0 2px 0 6px; }
+
+/* ---------- piste ---------- */
+.track-wrap {
+  position: relative; height: 250px; border-radius: var(--r-m); overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 20px 50px -20px rgba(255, 51, 82, .35);
+  transition: box-shadow .4s ease-out;
+  background: #0b1030;
+}
+body.nitro .track-wrap { box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 46px -6px rgba(162, 89, 255, .75); }
+.track-wrap.hit { box-shadow: 0 0 0 2px var(--red), 0 20px 50px -20px rgba(255, 51, 82, .6); }
+#track { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.car-layer { position: absolute; inset: 0; pointer-events: none; }
+.car { position: absolute; overflow: visible; will-change: transform; }
+.car .body { fill: var(--car); transition: fill .3s ease-out; }
+.car .wing, .car .strut { fill: #1c2238; }
+.car .stripe { fill: none; stroke: var(--sodium); stroke-width: 3; stroke-linecap: round; }
+.car .shine { fill: none; stroke: rgba(255,255,255,.4); stroke-width: 1.5; stroke-linecap: round; }
+.car .glass { fill: #0d1a2e; stroke: rgba(41, 227, 255, .55); stroke-width: 1; }
+.car .numdisc { fill: var(--chalk); }
+.car .num { font: italic 800 8px var(--f-num); fill: #111; text-anchor: middle; }
+.car .tail { fill: #ff7086; }
+.car .head { fill: #fff6c9; }
+.car .tyre { fill: #05070d; stroke: #2a3150; stroke-width: 1.5; }
+.car .rim { fill: #3b4466; }
+.car .spokes { stroke: #9aa1bd; stroke-width: 1.6; }
+.car .flames { opacity: 0; transform-origin: 10px 47px; transform-box: view-box; }
+.car.flames-on .flames { opacity: 1; animation: flicker .09s steps(2) infinite alternate; }
+.car .fl1 { fill: var(--red); }
+.car .fl2 { fill: var(--sodium); }
+body.nitro .car .fl1 { fill: var(--nitro); }
+body.nitro .car .fl2 { fill: var(--nitro-glow); }
+@keyframes flicker { from { transform: scaleX(.8) scaleY(.9); } to { transform: scaleX(1.15) scaleY(1.05); } }
+.car.ghost { opacity: .38; filter: saturate(0) brightness(1.7); }
+.car.ghost .flames { display: none; }
+.ghost-tag {
+  position: absolute; font: 600 .78rem var(--f-ui); color: var(--chalk);
+  background: rgba(7,10,22,.7); border: 1px solid var(--line); padding: 1px 8px; border-radius: 999px;
+  white-space: nowrap; will-change: transform;
+}
+
+.track-hud {
+  position: absolute; left: 12px; top: 10px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 60%;
+}
+.pill {
+  font: 600 .85rem var(--f-ui); color: var(--chalk);
+  background: rgba(7,10,22,.72); border: 1px solid var(--line); padding: 3px 10px; border-radius: 999px;
+}
+.pill b { font-family: var(--f-num); font-stretch: condensed; font-weight: 800; font-size: 1.05rem; }
+.pill.ahead b { color: var(--green); }
+.pill.behind b { color: #ff8396; }
+
+.banner {
+  position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%) skewX(-12deg);
+  font-family: var(--f-num); font-stretch: condensed; font-weight: 900; font-style: italic;
+  font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1; letter-spacing: .02em;
+  color: var(--sodium); white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 14px rgba(255, 198, 41, .8), 0 0 40px rgba(255, 51, 82, .6);
+  opacity: 0;
+}
+.banner.nitro-txt { color: var(--nitro-glow); text-shadow: 0 0 14px rgba(41,227,255,.85), 0 0 40px rgba(162,89,255,.8); }
+.banner.show { animation: pop 1.3s ease-out forwards; }
+@keyframes pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) skewX(-12deg) scale(.6); }
+  15% { opacity: 1; transform: translate(-50%, -50%) skewX(-12deg) scale(1.08); }
+  30% { transform: translate(-50%, -50%) skewX(-12deg) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -62%) skewX(-12deg) scale(1); }
+}
+
+/* ---------- compteur ---------- */
+.gauge {
+  position: absolute; right: 10px; top: 8px; width: 168px; height: 168px;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,.6));
+}
+.gauge svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.g-face { fill: rgba(7, 10, 22, .86); stroke: var(--line); stroke-width: 2; }
+.g-tick { stroke: #59617f; stroke-width: 1.5; }
+.g-tick.major { stroke: var(--chalk); stroke-width: 2.5; }
+.g-label { font: 700 12px var(--f-num); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
+.g-band { fill: none; stroke-width: 6; }
+.g-needle { stroke: var(--red); stroke-width: 3.5; stroke-linecap: round; }
+body.nitro .g-needle { stroke: var(--nitro-glow); }
+.g-hub { fill: var(--chalk); }
+.g-wpm { font: italic 800 34px var(--f-num); font-stretch: condensed; fill: var(--chalk); text-anchor: middle; }
+.g-unit { font: 600 10px var(--f-ui); fill: var(--muted); text-anchor: middle; }
+.g-kmh { font: italic 800 15px var(--f-num); fill: var(--accent); text-anchor: middle; }
+
+/* ---------- frappe ---------- */
+.typing { margin-top: 18px; }
+.words-box {
+  position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m);
+  padding: 14px 18px;
+}
+.words-clip { height: calc(2 * 2.7rem); overflow: hidden; }
+.words {
+  position: relative; font-family: var(--f-mono); font-size: 1.6rem; line-height: 2.7rem;
+  transition: transform .18s ease-out; color: var(--chalk);
+}
+.w { display: inline-block; padding: 0 .22em; margin-right: .18em; border-radius: var(--r-s); line-height: 2.2rem; }
+.w.cur { background: rgba(255, 198, 41, .16); box-shadow: inset 0 -3px 0 var(--sodium); }
+.w.ok { color: var(--green); }
+.w.bad { color: #ff6b80; text-decoration: line-through; text-decoration-thickness: 2px; }
+.w .l-ok { color: #c9f5da; }
+.w .l-bad { color: #fff; background: var(--red); border-radius: 3px; }
+.w .l-extra { color: #fff; background: rgba(255, 51, 82, .55); border-radius: 3px; }
+.w .l-caret { box-shadow: inset 2px 0 0 var(--sodium); }
+
+.input-row { display: flex; gap: 12px; align-items: stretch; margin-top: 12px; }
+#input {
+  flex: 1; min-width: 0; min-height: 56px; padding: 0 16px;
+  font: 1.5rem var(--f-mono); color: var(--chalk);
+  background: #0a0e1f; border: 2px solid var(--line); border-radius: var(--r-m);
+  transition: border-color .15s ease-out, background-color .15s ease-out;
+}
+#input:focus { outline: none; border-color: var(--sodium); box-shadow: 0 0 0 3px rgba(255, 198, 41, .25); }
+#input.err { border-color: var(--red); background: #2a0d17; }
+#input:disabled { opacity: .5; }
+.timer {
+  min-width: 96px; display: grid; place-items: center; border-radius: var(--r-m);
+  background: var(--panel); border: 1px solid var(--line);
+  font-family: var(--f-num); font-stretch: condensed; font-weight: 800; font-style: italic;
+  font-size: 2.2rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--chalk);
+}
+.timer.low { color: var(--red); border-color: var(--red); }
+.btn {
+  min-height: 56px; padding: 0 18px; cursor: pointer; border-radius: var(--r-m);
+  border: 1px solid var(--line); background: var(--panel); color: var(--chalk);
+  font: 600 1rem var(--f-ui); display: inline-flex; align-items: center; gap: 10px;
+  transition: background-color .15s ease-out, border-color .15s ease-out;
+}
+.btn:hover { border-color: var(--sodium); }
+.btn.primary { background: var(--sodium); color: #1a1300; border-color: var(--sodium); }
+.btn.primary:hover { background: #ffd65e; }
+kbd {
+  font: 600 .75rem var(--f-ui); padding: 1px 6px; border-radius: 4px;
+  border: 1px solid currentColor; opacity: .8;
+}
+.hint { margin: 10px 2px 0; color: var(--muted); font-size: .9rem; }
+
+/* ---------- résultats ---------- */
+.results {
+  margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m);
+  padding: 22px;
+}
+.results:focus { outline: none; }
+.res-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.res-head h2 { margin: 0; font: italic 800 1.6rem var(--f-num); font-stretch: condensed; }
+.record-msg {
+  margin: 0; font: italic 900 1.6rem var(--f-num); font-stretch: condensed; color: var(--sodium);
+  text-shadow: 0 0 16px rgba(255, 198, 41, .7);
+  animation: blink 1s steps(2) 4;
+}
+@keyframes blink { 50% { opacity: .35; } }
+.res-grid {
+  display: grid; gap: 18px; margin-top: 16px;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  grid-template-areas: "main chart" "stats chart" "stats board";
+}
+.res-main { grid-area: main; }
+.res-wpm {
+  font-family: var(--f-num); font-stretch: condensed; font-weight: 900; font-style: italic;
+  font-size: clamp(4.5rem, 12vw, 7rem); line-height: .9; color: var(--chalk);
+  text-shadow: 0 0 24px rgba(255, 51, 82, .45);
+  font-variant-numeric: tabular-nums;
+}
+.res-wpm small { font-size: 1.1rem; font-style: normal; font-weight: 600; color: var(--muted); margin-left: 8px; text-shadow: none; }
+.res-kmh { font: italic 800 1.4rem var(--f-num); font-stretch: condensed; color: var(--sodium); margin-top: 6px; }
+.rank {
+  display: inline-flex; align-items: baseline; gap: 10px; margin-top: 14px;
+  padding: 6px 14px; border: 1px solid var(--sodium); border-radius: var(--r-s);
+  transform: skewX(-10deg);
+}
+.rank > * { transform: skewX(10deg); }
+.rank span { color: var(--muted); font-size: .9rem; }
+.rank strong { font: italic 900 1.5rem var(--f-num); font-stretch: condensed; color: var(--sodium); }
+.res-stats { grid-area: stats; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+.res-stats div { background: #0a0e1f; border: 1px solid var(--line); border-radius: var(--r-s); padding: 8px 12px; }
+.res-stats dt { color: var(--muted); font-size: .85rem; }
+.res-stats dd { margin: 0; font: italic 800 1.6rem var(--f-num); font-stretch: condensed; font-variant-numeric: tabular-nums; }
+.res-stats dd .good { color: var(--green); }
+.res-stats dd .badc { color: #ff6b80; }
+.chart { grid-area: chart; margin: 0; background: #0a0e1f; border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px; display: flex; flex-direction: column; }
+.chart canvas { width: 100%; flex: 1; min-height: 240px; display: block; }
+.chart figcaption { color: var(--muted); font-size: .85rem; margin-top: 6px; }
+.chart figcaption i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin: 0 4px 0 2px; vertical-align: 0; }
+.board { grid-area: board; }
+.board h3 { margin: 0 0 8px; font-size: 1rem; }
+.board ol { margin: 0; padding: 0; list-style: none; counter-reset: pos; }
+.board li {
+  counter-increment: pos; display: grid; grid-template-columns: 2ch 1fr auto auto; gap: 12px; align-items: baseline;
+  padding: 6px 10px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums;
+}
+.board li::before { content: counter(pos); color: var(--muted); font-weight: 700; }
+.board li.me { background: rgba(255, 198, 41, .12); border-radius: var(--r-s); }
+.board li b { font: italic 800 1.25rem var(--f-num); font-stretch: condensed; }
+.board li span { color: var(--muted); font-size: .85rem; }
+.board .empty { color: var(--muted); }
+.board .warn { color: #ff8396; font-size: .85rem; }
+.res-actions { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* ---------- frappe complète ---------- */
+.transcript {
+  margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m);
+  padding: 16px 18px;
+}
+.transcript h2 { margin: 0 0 8px; font-size: 1rem; }
+.tx-box { max-height: calc(4 * 2.3rem); overflow-y: auto; scrollbar-color: var(--line) transparent; }
+.tx { margin: 0; font-family: var(--f-mono); font-size: 1.1rem; line-height: 2.3rem; color: var(--chalk); word-wrap: break-word; }
+.tx-w { white-space: nowrap; }
+.tx-ok { color: var(--green); }
+.tx-l-bad { color: #fff; background: var(--red); border-radius: 3px; }
+.tx-missing { color: #ff8396; }
+.tx-fix { color: var(--green); font-size: .7em; margin-left: 2px; vertical-align: super; line-height: 0; }
+.tx-fixed { text-decoration: underline dotted var(--sodium); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.tx-cur { box-shadow: inset 0 -3px 0 var(--sodium); }
+.tx-caret { display: inline-block; width: 2px; height: 1.2em; background: var(--sodium); vertical-align: -0.2em; margin-left: 1px; }
+.tx-empty { color: var(--muted); font-family: var(--f-ui); font-size: .95rem; }
+.tx-legend { margin: 10px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.9; }
+.tx-legend span, .tx-legend sup { font-family: var(--f-mono); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 820px) {
+  .res-grid { grid-template-columns: 1fr; grid-template-areas: "main" "stats" "chart" "board"; }
+}
+@media (max-width: 640px) {
+  .shell { width: calc(100% - 20px); padding-top: 12px; }
+  .best-top { margin-left: 0; width: 100%; }
+  .track-wrap { height: 190px; }
+  .gauge { width: 116px; height: 116px; right: 4px; top: 4px; }
+  .words { font-size: 1.2rem; line-height: 2.2rem; }
+  .words-clip { height: calc(2 * 2.2rem); }
+  .w { line-height: 1.8rem; }
+  .input-row { flex-wrap: wrap; }
+  #input { flex-basis: 100%; font-size: 1.25rem; }
+  .timer { flex: 1; min-height: 52px; }
+  .btn { flex: 2; justify-content: center; }
+  .btn kbd { display: none; }
+  .track-hud { max-width: 55%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .banner.show { animation: none; opacity: 1; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <h1 class="brand">DactyloRun</h1>
+    <div class="settings">
+      <div class="seg" role="radiogroup" aria-label="Difficulté des mots" data-group="mode">
+        <button type="button" role="radio" aria-checked="true" data-value="normal">Normal</button>
+        <button type="button" role="radio" aria-checked="false" data-value="avance">Avancé</button>
+      </div>
+      <div class="seg compact" role="radiogroup" aria-label="Durée de la course" data-group="duration">
+        <button type="button" role="radio" aria-checked="false" data-value="15">15 s</button>
+        <button type="button" role="radio" aria-checked="false" data-value="30">30 s</button>
+        <button type="button" role="radio" aria-checked="true" data-value="60">60 s</button>
+        <button type="button" role="radio" aria-checked="false" data-value="90">90 s</button>
+        <button type="button" role="radio" aria-checked="false" data-value="120">120 s</button>
+      </div>
+      <label class="switch"><input type="checkbox" id="showTx"><span>Afficher toute ma frappe</span></label>
+    </div>
+    <p class="best-top" id="bestTop" aria-live="polite"></p>
+  </header>
+
+  <main>
+    <section class="track-wrap" id="trackWrap" aria-label="Piste">
+      <canvas id="track" aria-hidden="true"></canvas>
+      <div class="car-layer" id="carLayer" aria-hidden="true"></div>
+      <div class="track-hud">
+        <span class="pill" id="gapPill" hidden>Écart record <b id="gapVal">0</b></span>
+        <span class="pill" id="comboPill">Série <b id="comboVal">0</b></span>
+      </div>
+      <div class="banner" id="banner" aria-hidden="true"></div>
+      <div class="gauge" id="gauge" role="img" aria-label="Compteur de vitesse"></div>
+    </section>
+    <p class="sr-only" id="live" aria-live="polite"></p>
+
+    <section class="typing" id="typing" aria-label="Zone de frappe">
+      <div class="words-box">
+        <div class="words-clip"><div class="words" id="words"></div></div>
+      </div>
+      <div class="input-row">
+        <label class="sr-only" for="input">Tapez le mot surligné puis appuyez sur Espace</label>
+        <input id="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+        <div class="timer" id="timer" role="timer" aria-label="Secondes restantes">60</div>
+        <button type="button" class="btn" id="restart">Recommencer <kbd>Tab</kbd></button>
+      </div>
+      <p class="hint">Le chrono part à la première lettre. Espace valide le mot, Tab ou Échap relance la course. Maj+Tab mène aux réglages, les flèches changent l'option choisie.</p>
+    </section>
+
+    <section class="transcript" id="transcript" hidden aria-labelledby="txTitle">
+      <h2 id="txTitle">Ma frappe complète</h2>
+      <div class="tx-box" id="txBox"><p class="tx" id="tx"></p></div>
+      <p class="tx-legend">
+        <span class="tx-l-bad">x</span> lettre fausse,
+        <span class="tx-missing">_</span> lettre oubliée,
+        <sup class="tx-fix">mot</sup> mot attendu,
+        <span class="tx-fixed">souligné</span> faute corrigée avant de valider.
+      </p>
+    </section>
+
+    <section class="results" id="results" hidden tabindex="-1" aria-labelledby="resTitle">
+      <div class="res-head">
+        <h2 id="resTitle">Drapeau à damier</h2>
+        <p class="record-msg" id="recordMsg" hidden>NOUVEAU RECORD !</p>
+      </div>
+      <div class="res-grid">
+        <div class="res-main">
+          <div class="res-wpm"><span id="rWpm">0</span><small>WPM</small></div>
+          <div class="res-kmh"><span id="rKmh">0</span> km/h</div>
+          <div class="rank"><span>Rang</span><strong id="rRank">Karting</strong></div>
+        </div>
+        <dl class="res-stats">
+          <div><dt>Vitesse de pointe</dt><dd><span id="rPeak">0</span> <small>WPM</small></dd></div>
+          <div><dt>Vitesse moyenne</dt><dd><span id="rAvg">0</span> <small>WPM</small></dd></div>
+          <div><dt>Précision</dt><dd id="rAcc">0 %</dd></div>
+          <div><dt>Frappes justes / fausses</dt><dd><span class="good" id="rKsOk">0</span> / <span class="badc" id="rKsBad">0</span></dd></div>
+          <div><dt>Mots justes</dt><dd class="good" id="rWOk">0</dd></div>
+          <div><dt>Mots faux</dt><dd class="badc" id="rWBad">0</dd></div>
+        </dl>
+        <figure class="chart">
+          <canvas id="chart" role="img" aria-label="Courbe de vitesse"></canvas>
+          <figcaption>Vitesse seconde par seconde (WPM sur 5 s glissantes). <i></i>faute</figcaption>
+        </figure>
+        <div class="board">
+          <h3 id="boardTitle">Meilleurs chronos</h3>
+          <ol id="top5"></ol>
+          <p class="warn" id="storeWarn" hidden>Le navigateur bloque la sauvegarde locale : ce score ne sera pas conservé.</p>
+        </div>
+      </div>
+      <div class="res-actions">
+        <button type="button" class="btn primary" id="again">Repartir <kbd>Tab</kbd></button>
+        <span class="hint" style="margin:0">Échap ou Tab fonctionnent aussi.</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ================= Mots ================= */
+const NORMAL_WORDS = `le la les un une des et est avoir faire dire aller voir savoir pouvoir vouloir venir prendre donner mettre falloir
+parler trouver aimer passer croire penser tenir porter laisser rester sentir vivre rendre comprendre entendre attendre
+devenir revenir sortir partir arriver entrer monter tomber écrire lire jouer manger boire dormir courir ouvrir fermer
+chercher montrer appeler demander répondre commencer finir gagner perdre payer acheter vendre marcher travailler
+apprendre oublier garder changer suivre toucher compter décider préférer espérer répéter élever achever céder mener
+créer réussir choisir temps année jour monde vie homme femme enfant soeur fille fils ami amie maison ville pays route
+rue voiture école travail main oeil yeux coeur corps voix mot nom chose fois heure minute semaine mois matin soir nuit
+été hiver printemps automne eau feu terre air mer ciel soleil lune étoile arbre fleur montagne plage champ jardin porte
+table chaise lit livre lettre papier idée raison question réponse histoire guerre paix force peur joie désir musique
+chanson café thé pain fromage fruit pomme repas prix argent marché verre tasse assiette cuisine chambre salle église
+gare train avion bateau vélo piste course vitesse moteur roue pneu essence pilote équipe sport match but balle jeu début
+fin milieu haut bas devant avant encore toujours jamais souvent trop peu beaucoup assez bien mal vite ici puis donc mais
+car avec sans pour dans sur sous chez vers entre depuis pendant contre selon dent nez bras jambe pied doigt dos ventre
+peau quand comme tout rien chaque autre petit grand jeune vieux beau belle bon nouveau premier dernier long
+court fort doux chaud froid blanc noir rouge vert bleu jaune gris rose mur sol toit pont port bois pierre sable neige
+pluie vent nuage orage oiseau cheval chien chat poisson lapin souris loup ours renard vache mouton cochon`;
+
+const ADVANCED_WORDS = `mélancolie quintessence labyrinthe hétéroclite inébranlable perspicacité éblouissement effervescence acquiescement
+susceptibilité rhétorique onomatopée métamorphose archipel catastrophe paradoxe symétrie algorithme kaléidoscope
+coelacanthe rhinocéros hippopotame ornithorynque chlorophylle électricité aérodynamique accélération décélération
+carburateur transmission différentiel embrayage échappement aileron carrosserie suspension adhérence dérapage
+trajectoire chicane ravitaillement championnat qualification célébration persévérance détermination enthousiasme
+bienveillance indulgence désinvolture nonchalance flamboyant fulgurant vertigineux époustouflant invraisemblable
+incontournable indéchiffrable irréprochable inépuisable imperceptible incandescent crépuscule nébuleuse constellation
+équinoxe solstice méridien latitude longitude cartographie philosophie psychologie anthropologie archéologie
+paléontologie étymologie orthographe conjugaison subjonctif imparfait dithyrambique pusillanime sérendipité
+procrastination ubiquité idiosyncrasie obséquieux sempiternel abasourdi hébété désuet suranné vétuste éphéméride
+almanach parchemin manuscrit calligraphie enluminure cathédrale basilique forteresse citadelle remparts chevalier écuyer
+hallebarde catapulte trébuchet gouvernail boussole sextant astrolabe conservatoire laboratoire observatoire planétarium
+moeurs noeud voeu oeuvre manoeuvre oesophage façade maçonnerie gerçure soupçon aperçu commerçant fiançailles balançoire
+limaçon hameçon forçat rançon tronçonneuse menaçant événement extraordinaire réfrigérateur périphérique quotidiennement
+simultanément nécessairement inévitablement chronologique spectaculaire vraisemblablement anticonstitutionnellement
+électrocardiogramme hétérogénéité préméditation désoxyribonucléique magnanimité mégalomanie kinésithérapeute
+ophtalmologie stéthoscope épiphanie euphémisme hyperbole synecdoque allitération assonance palindrome anagramme oxymore
+prosopopée métonymie caricature désobéissance réminiscence quiétude sollicitude véhémence ambiguïté naïveté héroïne
+égoïsme coïncidence archaïque faïence aïeul inouï stoïque laïcité mosaïque caféine protéine hégémonie prédilection
+exubérance effronterie éphémère chrysanthème phénomène atmosphère hypothèse théorème photosynthèse chronomètre
+hémisphère obsolète monastère arbalète amphithéâtre bibliothèque fraîcheur piqûre coûteux sûreté croûte flûte brûlure
+mûrier entraînement maîtrise abîme huître enchaînement ancêtre pêcheur tempête conquête enquête honnêteté bêtise crêpe
+guêpe chêne frêne hêtre rêverie hélicoptère kilomètre là-bas déjà-vu pêle-mêle à-côté hôpital août goûter château
+fenêtre forêt bâtiment gâteau âpreté théâtre`;
+
+const toList = s => [...new Set(s.split(/\s+/).filter(Boolean))];
+const LISTS = { normal: toList(NORMAL_WORDS), avance: toList(ADVANCED_WORDS) };
+
+/* ================= Constantes ================= */
+const DURATIONS = [15, 30, 60, 90, 120];
+const WINDOW_MS = 5000;
+const GAUGE_MAX = 110;
+const STORE_KEY = "dactylorun.scores.v1";
+const PREFS_KEY = "dactylorun.prefs.v1";
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const $ = id => document.getElementById(id);
+const el = {
+  body: document.body, words: $("words"), input: $("input"), timer: $("timer"),
+  restart: $("restart"), again: $("again"), typing: $("typing"), results: $("results"),
+  trackWrap: $("trackWrap"), canvas: $("track"), carLayer: $("carLayer"), banner: $("banner"),
+  gauge: $("gauge"), gapPill: $("gapPill"), gapVal: $("gapVal"), comboVal: $("comboVal"),
+  bestTop: $("bestTop"), live: $("live"), chart: $("chart"), top5: $("top5"),
+  recordMsg: $("recordMsg"), storeWarn: $("storeWarn"), boardTitle: $("boardTitle"),
+  showTx: $("showTx"), transcript: $("transcript"), txBox: $("txBox"), tx: $("tx"),
+};
+
+/* ================= Réglages mémorisés ================= */
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+    return p && typeof p === "object" ? p : {};
+  } catch (e) { return {}; }
+}
+const prefs = loadPrefs();
+let mode = Object.hasOwn(LISTS, prefs.mode) ? prefs.mode : "normal";
+let duration = DURATIONS.includes(prefs.duration) ? prefs.duration : 60;
+let showTx = prefs.showTx === true;
+function savePrefs() {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ mode, duration, showTx })); } catch (e) { /* réglages non conservés, sans gêner le jeu */ }
+}
+// Les scores 60 s gardent l'ancienne clé pour ne pas perdre les records existants.
+const scoreKey = () => (duration === 60 ? mode : `${mode}:${duration}`);
+const modeLabel = () => `${mode === "normal" ? "Normal" : "Avancé"}, ${duration} s`;
+
+/* ================= Stockage ================= */
+const store = {
+  load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    } catch (e) { return {}; }
+  },
+  clean(list) {
+    return Array.isArray(list)
+      ? list.filter(s => s && Number.isFinite(s.wpm) && Number.isFinite(s.acc)).slice(0, 5)
+      : [];
+  },
+  top(mode) { return this.clean(this.load()[mode]); },
+  best(mode) { const t = this.top(mode); return t.length ? t[0].wpm : 0; },
+  add(mode, entry) {
+    const data = this.load();
+    const list = this.clean(data[mode]);
+    list.push(entry);
+    list.sort((a, b) => b.wpm - a.wpm || b.acc - a.acc || a.date - b.date);
+    data[mode] = list.slice(0, 5);
+    let saved = true;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { saved = false; }
+    return { list: data[mode], saved };
+  },
+};
+
+/* ================= Outils ================= */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function hash(a, b) {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function rankFor(wpm) {
+  if (wpm < 30) return "Karting";
+  if (wpm < 50) return "Rallye";
+  if (wpm < 70) return "GT";
+  if (wpm < 90) return "Formule 2";
+  if (wpm <= 120) return "Formule 1";
+  return "Légende";
+}
+const fmt = n => Math.round(n).toLocaleString("fr-FR");
+
+/* ================= Voitures (SVG) ================= */
+function carMarkup(extra) {
+  const wheel = cx => `<g class="wheel" data-cx="${cx}">
+      <circle class="tyre" cx="${cx}" cy="53" r="12"/><circle class="rim" cx="${cx}" cy="53" r="7"/>
+      <path class="spokes" d="M${cx} 46V60M${cx - 7} 53H${cx + 7}M${cx - 5} 48L${cx + 5} 58M${cx + 5} 48L${cx - 5} 58"/></g>`;
+  return `<svg class="car ${extra}" viewBox="0 0 200 70" focusable="false">
+    <g class="flames"><path class="fl1" d="M10 44Q-16 38-44 47Q-16 54 10 50Z"/><path class="fl2" d="M10 45.5Q-4 43-22 47Q-4 51 10 48.8Z"/></g>
+    <path class="wing" d="M3 15H36L33 21H6Z"/><path class="strut" d="M15 21H20L25 32H18Z"/>
+    <path class="body" d="M10 50L12 34L34 30L70 28Q84 18 104 18L122 20Q140 28 170 36L192 44Q197 48 190 53L170 53A14 14 0 0 0 142 53L62 53A14 14 0 0 0 34 53Z"/>
+    <path class="stripe" d="M15 41L70 38L150 41L187 47"/>
+    <path class="shine" d="M36 31L70 29.5Q84 20.5 104 19.6"/>
+    <path class="glass" d="M80 28Q90 17 106 19L118 21Q110 27 98 28Z"/>
+    <circle class="numdisc" cx="56" cy="43" r="7"/><text class="num" x="56" y="46">05</text>
+    <rect class="tail" x="10" y="35" width="4" height="6" rx="1"/>
+    <ellipse class="head" cx="190" cy="47" rx="3" ry="2"/>
+    ${wheel(48)}${wheel(156)}
+  </svg>`;
+}
+el.carLayer.innerHTML = carMarkup("ghost") + `<span class="ghost-tag" id="ghostTag">Record</span>` + carMarkup("player");
+const carEl = el.carLayer.querySelector(".car.player");
+const ghostEl = el.carLayer.querySelector(".car.ghost");
+const ghostTag = $("ghostTag");
+const carWheels = [...carEl.querySelectorAll(".wheel")];
+const ghostWheels = [...ghostEl.querySelectorAll(".wheel")];
+
+/* ================= Compteur (SVG) ================= */
+const gaugeParts = (() => {
+  const cx = 100, cy = 100, r = 84;
+  const ang = v => -120 + 240 * (v / GAUGE_MAX);
+  const pt = (a, rad) => {
+    const t = a * Math.PI / 180;
+    return [cx + rad * Math.sin(t), cy - rad * Math.cos(t)];
+  };
+  const arc = (v0, v1, rad) => {
+    const a0 = ang(v0), a1 = ang(v1);
+    const [x0, y0] = pt(a0, rad), [x1, y1] = pt(a1, rad);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${rad} ${rad} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  let s = `<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle class="g-face" cx="100" cy="100" r="96"/>`;
+  const bands = [[0, 40, "#3b4466"], [40, 70, "#ffc629"], [70, 90, "#ff3352"], [90, GAUGE_MAX, "#a259ff"]];
+  for (const [a, b, c] of bands) s += `<path class="g-band" d="${arc(a, b, r - 2)}" stroke="${c}"/>`;
+  const labelled = [0, 30, 60, 90, GAUGE_MAX];
+  for (let v = 0; v <= GAUGE_MAX; v += 10) {
+    const major = labelled.includes(v);
+    const [x0, y0] = pt(ang(v), r - 8), [x1, y1] = pt(ang(v), major ? r - 20 : r - 14);
+    s += `<line class="g-tick${major ? " major" : ""}" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}"/>`;
+    if (major) {
+      const [lx, ly] = pt(ang(v), r - 32);
+      s += `<text class="g-label" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}">${v}</text>`;
+    }
+  }
+  s += `<line class="g-needle" id="gNeedle" x1="100" y1="112" x2="100" y2="30"/>
+    <circle class="g-hub" cx="100" cy="100" r="6"/>
+    <text class="g-wpm" id="gWpm" x="100" y="150">0</text>
+    <text class="g-unit" x="100" y="163">WPM</text>
+    <text class="g-kmh" id="gKmh" x="100" y="182">0 km/h</text></svg>`;
+  el.gauge.innerHTML = s;
+  return { needle: $("gNeedle"), wpm: $("gWpm"), kmh: $("gKmh"), ang };
+})();
+
+/* ================= État ================= */
+let S = null;
+
+function newState() {
+  return {
+    words: [], spans: [], idx: 0,
+    running: false, finished: false, t0: 0, elapsed: 0,
+    ksTimes: [], ksHead: 0,
+    correctKs: 0, wrongKs: 0, okWords: 0, badWords: 0,
+    faults: [], samples: [],
+    combo: 0, wordFaulted: false, wasOk: true, maxOk: 0,
+    best: store.best(scoreKey()),
+    txCur: null,
+    outro: 0, resultsShown: false, finalWpm: 0,
+    lastSecond: -1, lineTop: -1,
+  };
+}
+
+const fx = {
+  disp: 0, penalty: 0, skid: 0, boost: 0, dist: 0, wheelA: 0, ghostWheelA: 0,
+  tier: 0, nitro: false, finishX: null, smoke: [], streaks: [], time: 0,
+};
+
+/* ================= Mots à l'écran ================= */
+function pickWords(n) {
+  const list = LISTS[mode];
+  const out = [];
+  let prev = S.words[S.words.length - 1];
+  for (let i = 0; i < n; i++) {
+    let w;
+    do { w = list[Math.floor(Math.random() * list.length)]; } while (w === prev && list.length > 1);
+    out.push(w); prev = w;
+  }
+  return out;
+}
+function appendWords(n) {
+  const frag = document.createDocumentFragment();
+  for (const w of pickWords(n)) {
+    const span = document.createElement("span");
+    span.className = "w";
+    span.textContent = w;
+    S.words.push(w); S.spans.push(span);
+    frag.appendChild(span);
+    frag.appendChild(document.createTextNode(" "));
+  }
+  el.words.appendChild(frag);
+}
+function renderCurrent(value) {
+  const span = S.spans[S.idx], word = S.words[S.idx];
+  const nodes = [];
+  const n = Math.max(word.length, value.length);
+  for (let i = 0; i < n; i++) {
+    const l = document.createElement("span");
+    if (i < word.length) {
+      l.textContent = word[i];
+      if (i < value.length) l.className = value[i] === word[i] ? "l-ok" : "l-bad";
+    } else {
+      l.textContent = value[i];
+      l.className = "l-extra";
+    }
+    if (i === value.length) l.classList.add("l-caret");
+    nodes.push(l);
+  }
+  span.replaceChildren(...nodes);
+  syncLines();
+}
+function syncLines() {
+  const top = S.spans[S.idx].offsetTop;
+  if (top !== S.lineTop) {
+    S.lineTop = top;
+    el.words.style.transform = `translateY(${-top}px)`;
+  }
+}
+
+/* ================= Frappe complète ================= */
+function letterSpan(ch, cls) {
+  const l = document.createElement("span");
+  l.textContent = ch;
+  if (cls) l.className = cls;
+  return l;
+}
+// Mot tapé tel quel, comparé lettre à lettre au mot attendu.
+function fillTyped(node, word, typed) {
+  for (let i = 0; i < typed.length; i++) node.appendChild(letterSpan(typed[i], typed[i] === word[i] ? "" : "tx-l-bad"));
+}
+function txWord(word, typed, corrected) {
+  const w = document.createElement("span");
+  w.className = "tx-w";
+  if (typed === word) {
+    w.textContent = typed;
+    if (corrected) { w.classList.add("tx-fixed"); w.title = "Faute corrigée avant de valider"; }
+    return w;
+  }
+  fillTyped(w, word, typed);
+  if (typed.length < word.length) w.appendChild(letterSpan("_".repeat(word.length - typed.length), "tx-missing"));
+  const fix = document.createElement("sup");
+  fix.className = "tx-fix";
+  fix.textContent = word;
+  w.appendChild(fix);
+  w.title = `Attendu : ${word}`;
+  return w;
+}
+function txReset() {
+  el.tx.replaceChildren();
+  S.txCur = document.createElement("span");
+  S.txCur.className = "tx-w tx-cur";
+  el.tx.appendChild(S.txCur);
+  txUpdateCur("");
+}
+function txUpdateCur(value) {
+  const cur = S.txCur;
+  cur.replaceChildren();
+  if (!value && S.idx === 0) {
+    cur.appendChild(letterSpan("Ce que tu tapes s'affichera ici, fautes comprises.", "tx-empty"));
+    return;
+  }
+  fillTyped(cur, S.words[S.idx], value);
+  if (!S.finished) cur.appendChild(letterSpan("", "tx-caret"));
+  txScroll();
+}
+function txCommit(word, typed, corrected) {
+  el.tx.insertBefore(txWord(word, typed, corrected), S.txCur);
+  el.tx.insertBefore(document.createTextNode(" "), S.txCur);
+}
+function txScroll() {
+  if (showTx) el.txBox.scrollTop = el.txBox.scrollHeight;
+}
+// Sur un écran bas, le panneau tombe sous la ligne de flottaison : on le ramène à l'écran.
+function revealTranscript() {
+  if (!showTx || el.transcript.hidden) return;
+  const r = el.transcript.getBoundingClientRect();
+  if (r.bottom > window.innerHeight) {
+    el.transcript.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "end" });
+  }
+}
+
+/* ================= Vitesse ================= */
+function liveWpm(now) {
+  if (!S.running) return 0;
+  const from = now - WINDOW_MS;
+  while (S.ksHead < S.ksTimes.length && S.ksTimes[S.ksHead] < from) S.ksHead++;
+  const count = S.ksTimes.length - S.ksHead;
+  const winS = clamp((now - S.t0) / 1000, 1, WINDOW_MS / 1000);
+  return (count / 5) * (60 / winS);
+}
+
+/* ================= Partie ================= */
+function start(now) {
+  S.running = true;
+  S.t0 = now;
+  el.gapPill.hidden = !(S.best > 0);
+  revealTranscript();
+}
+
+function onFault() {
+  S.wordFaulted = true;
+  S.faults.push({ t: S.elapsed });
+  fx.penalty = 1;
+  fx.skid = 1;
+  puffSmoke(14);
+  el.trackWrap.classList.add("hit");
+  clearTimeout(onFault._t);
+  onFault._t = setTimeout(() => el.trackWrap.classList.remove("hit"), 260);
+}
+
+function commitWord(typed) {
+  const word = S.words[S.idx];
+  const span = S.spans[S.idx];
+  txCommit(word, typed, S.wordFaulted);
+  span.textContent = word;
+  span.classList.remove("cur");
+  if (typed === word) {
+    span.classList.add("ok");
+    S.correctKs += word.length + 1;
+    S.okWords++;
+    S.ksTimes.push(performance.now());
+    S.combo++;
+    if (S.combo % 10 === 0) triggerBoost();
+  } else {
+    span.classList.add("bad");
+    S.wrongKs += Math.max(typed.length, 1) + 1;
+    S.badWords++;
+    if (!S.wordFaulted) onFault();
+    S.combo = 0;
+  }
+  el.comboVal.textContent = S.combo;
+  S.idx++;
+  S.wordFaulted = false; S.wasOk = true; S.maxOk = 0;
+  if (S.idx > S.words.length - 40) appendWords(80);
+  S.spans[S.idx].classList.add("cur");
+  renderCurrent("");
+  txUpdateCur("");
+  el.input.classList.remove("err");
+  el.input.removeAttribute("aria-invalid");
+}
+
+function triggerBoost() {
+  fx.boost = 1;
+  showBanner(`COMBO x${S.combo}`, "");
+  el.live.textContent = `Combo de ${S.combo} mots justes.`;
+}
+
+function handleInput(e) {
+  if (S.finished) { el.input.value = ""; return; }
+  const now = performance.now();
+  let v = el.input.value;
+  if (!S.running) {
+    if (!v.trim()) { el.input.value = ""; return; }
+    start(now);
+  }
+  const ws = v.search(/\s/);
+  if (ws !== -1) {
+    const typed = v.slice(0, ws);
+    el.input.value = "";
+    if (typed.length) commitWord(typed);
+    return;
+  }
+  const word = S.words[S.idx];
+  const ok = word.startsWith(v);
+  if (ok && v.length > S.maxOk) {
+    for (let i = S.maxOk; i < v.length; i++) S.ksTimes.push(now);
+    S.maxOk = v.length;
+  }
+  const composing = e && e.isComposing;
+  if (!ok && S.wasOk && !composing) onFault();
+  if (!composing) S.wasOk = ok;
+  el.input.classList.toggle("err", !ok);
+  if (ok) el.input.removeAttribute("aria-invalid"); else el.input.setAttribute("aria-invalid", "true");
+  renderCurrent(v);
+  txUpdateCur(v);
+}
+
+function finish() {
+  S.running = false;
+  S.finished = true;
+  S.elapsed = duration;
+  while (S.samples.length < duration) S.samples.push(S.samples.length ? S.samples[S.samples.length - 1] : 0);
+  S.finalWpm = Math.round((S.correctKs / 5) * (60 / duration));
+  // le mot en cours au coup de sifflet reste dans la frappe complète, sans curseur
+  const pending = el.input.value;
+  if (pending) {
+    const w = document.createElement("span");
+    w.className = "tx-w";
+    w.title = "Mot interrompu par la fin du chrono";
+    fillTyped(w, S.words[S.idx], pending);
+    el.tx.insertBefore(w, S.txCur);
+  }
+  S.txCur.remove();
+  el.input.value = "";
+  el.input.disabled = true;
+  el.input.classList.remove("err");
+  el.timer.textContent = "0";
+  S.outro = 0;
+}
+
+function showResults() {
+  S.resultsShown = true;
+  const total = S.correctKs + S.wrongKs;
+  const acc = total ? (S.correctKs / total) * 100 : 0;
+  const peak = Math.max(0, ...S.samples);
+  const avg = S.samples.reduce((a, b) => a + b, 0) / S.samples.length;
+  const key = scoreKey();
+  const prevBest = store.best(key);
+  const entry = { wpm: S.finalWpm, acc: Math.round(acc * 10) / 10, peak: Math.round(peak), date: Date.now() };
+  const hasScore = S.correctKs > 0;
+  const { list, saved } = hasScore ? store.add(key, entry) : { list: store.top(key), saved: true };
+  const isRecord = hasScore && S.finalWpm > prevBest;
+
+  $("rWpm").textContent = S.finalWpm;
+  $("rKmh").textContent = fmt(S.finalWpm * 3);
+  $("rRank").textContent = rankFor(S.finalWpm);
+  $("rPeak").textContent = fmt(peak);
+  $("rAvg").textContent = fmt(avg);
+  $("rAcc").textContent = `${acc.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+  $("rKsOk").textContent = S.correctKs;
+  $("rKsBad").textContent = S.wrongKs;
+  $("rWOk").textContent = S.okWords;
+  $("rWBad").textContent = S.badWords;
+  el.recordMsg.hidden = !isRecord;
+  el.storeWarn.hidden = saved;
+  el.boardTitle.textContent = `Meilleurs chronos (${modeLabel()})`;
+
+  el.top5.replaceChildren();
+  if (!list.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "Aucun chrono enregistré pour l'instant.";
+    el.top5.appendChild(li);
+  }
+  for (const s of list) {
+    const li = document.createElement("li");
+    if (hasScore && s.date === entry.date) li.classList.add("me");
+    const d = new Date(s.date);
+    li.innerHTML = `<b></b><span></span><span></span>`;
+    li.children[0].textContent = `${s.wpm} WPM`;
+    li.children[1].textContent = `${String(s.acc).replace(".", ",")} %`;
+    li.children[2].textContent = Number.isFinite(d.getTime()) ? d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) : "";
+    el.top5.appendChild(li);
+  }
+  refreshBestTop();
+
+  el.typing.hidden = true;
+  el.results.hidden = false;
+  drawChart(peak);
+  el.results.focus({ preventScroll: true });
+  el.results.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "nearest" });
+  el.live.textContent = `Course terminée : ${S.finalWpm} mots par minute, précision ${Math.round(acc)} %, rang ${rankFor(S.finalWpm)}.${isRecord ? " Nouveau record !" : ""}`;
+}
+
+function restart() {
+  S = newState();
+  el.results.hidden = true;
+  el.typing.hidden = false;
+  el.words.replaceChildren();
+  el.words.style.transform = "translateY(0)";
+  appendWords(160);
+  S.spans[0].classList.add("cur");
+  renderCurrent("");
+  txReset();
+  el.input.disabled = false;
+  el.input.value = "";
+  el.input.classList.remove("err");
+  el.input.removeAttribute("aria-invalid");
+  el.timer.textContent = duration;
+  el.timer.classList.remove("low");
+  el.comboVal.textContent = "0";
+  el.gapPill.hidden = true;
+  fx.penalty = 0; fx.skid = 0; fx.boost = 0; fx.finishX = null;
+  fx.smoke.length = 0;
+  setNitro(false);
+  refreshBestTop();
+  el.input.focus();
+}
+
+function refreshBestTop() {
+  const b = store.best(scoreKey());
+  el.bestTop.replaceChildren();
+  if (b) {
+    const v = document.createElement("b");
+    v.textContent = b;
+    el.bestTop.append(`Record ${modeLabel()}`, v, "WPM");
+  } else {
+    el.bestTop.textContent = `Pas encore de record (${modeLabel()})`;
+  }
+  ghostTag.textContent = `Record ${b}`;
+}
+
+function syncControls() {
+  const current = { mode, duration: String(duration) };
+  for (const g of document.querySelectorAll(".seg")) {
+    for (const b of g.querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.value === current[g.dataset.group]));
+  }
+  el.showTx.checked = showTx;
+  el.transcript.hidden = !showTx;
+}
+function applySetting(group, value) {
+  if (group === "mode" && Object.hasOwn(LISTS, value)) mode = value;
+  else if (group === "duration" && DURATIONS.includes(Number(value))) duration = Number(value);
+  else return;
+  savePrefs();
+  syncControls();
+  restart();
+}
+
+/* ================= Bannière ================= */
+let bannerTimer = 0;
+function showBanner(text, cls) {
+  const b = el.banner;
+  b.className = "banner";
+  b.textContent = text;
+  void b.offsetWidth;
+  b.className = `banner show ${cls}`;
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { b.className = "banner"; }, 1400);
+}
+function setNitro(on) {
+  if (fx.nitro === on) return;
+  fx.nitro = on;
+  el.body.classList.toggle("nitro", on);
+  if (on) showBanner("NITRO", "nitro-txt");
+}
+
+/* ================= Piste (canvas) ================= */
+const ctx = el.canvas.getContext("2d");
+const buf = document.createElement("canvas");
+const bctx = buf.getContext("2d");
+const G = { W: 0, H: 0, s: 1, dpr: 1, horizon: 0, roadTop: 0, roadBot: 0, carX: 0, carW: 0, carH: 0, carLane: 0, ghostLane: 0, gW: 0, gH: 0, ghostMax: 0 };
+const stars = Array.from({ length: 70 }, (_, i) => ({ x: hash(i, 11), y: hash(i, 12), r: hash(i, 13) < .85 ? 1 : 2, tw: hash(i, 14) }));
+let skyGrad = null;
+const NUM_FONT = getComputedStyle(document.documentElement).getPropertyValue("--f-num").trim() || "sans-serif";
+
+function resize() {
+  const r = el.trackWrap.getBoundingClientRect();
+  G.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  G.W = Math.max(1, r.width); G.H = Math.max(1, r.height);
+  for (const c of [el.canvas, buf]) { c.width = Math.round(G.W * G.dpr); c.height = Math.round(G.H * G.dpr); }
+  G.s = clamp(G.W / 900, .55, 1.3);
+  G.horizon = G.H * .42;
+  G.roadTop = G.H * .58;
+  G.roadBot = G.H * .9;
+  skyGrad = bctx.createLinearGradient(0, 0, 0, G.roadTop);
+  skyGrad.addColorStop(0, "#050816");
+  skyGrad.addColorStop(.7, "#111a44");
+  skyGrad.addColorStop(1, "#2a1c46");
+  G.carW = clamp(G.W * .2, 110, 210);
+  G.carH = G.carW * .35;
+  G.carX = G.W * .18;
+  G.carLane = G.roadTop + (G.roadBot - G.roadTop) * .82;
+  G.gW = G.carW * .86; G.gH = G.gW * .35;
+  G.ghostLane = G.roadTop + (G.roadBot - G.roadTop) * .4;
+  Object.assign(carEl.style, { width: `${G.carW}px`, height: `${G.carH}px`, left: `${G.carX}px`, top: `${G.carLane - G.carH * 65 / 70}px` });
+  Object.assign(ghostEl.style, { width: `${G.gW}px`, height: `${G.gH}px`, left: `${G.carX}px`, top: `${G.ghostLane - G.gH * 65 / 70}px` });
+  // le fantôme ne doit pas passer sous le compteur
+  const gr = el.gauge.getBoundingClientRect();
+  const ghostTop = G.ghostLane - G.gH - 24;
+  const rightEdge = gr.bottom - r.top > ghostTop ? gr.left - r.left - 6 : G.W - 6;
+  G.ghostMax = Math.max(0, rightEdge - G.carX - G.gW);
+  ghostTag.style.left = `${G.carX}px`;
+  ghostTag.style.top = `${G.ghostLane - G.gH - 22}px`;
+}
+
+function drawStands(c, off) {
+  const { W, s, horizon } = G;
+  const tile = 280 * s, px = off * .22;
+  const base = horizon + 26 * s;
+  const crowd = ["#ff3352", "#ffc629", "#e8ebf5", "#5b6aa8", "#29e3ff", "#7d86ad"];
+  for (let i = Math.floor(px / tile); i * tile - px < W; i++) {
+    const x = i * tile - px;
+    if (hash(i, 1) < .22) {
+      // pylône d'éclairage
+      const tx = x + tile * .5;
+      c.fillStyle = "#1a2142";
+      c.fillRect(tx - 2 * s, horizon - 70 * s, 4 * s, base - horizon + 70 * s);
+      const g = c.createRadialGradient(tx, horizon - 74 * s, 2, tx, horizon - 74 * s, 70 * s);
+      g.addColorStop(0, "rgba(255,230,160,.55)"); g.addColorStop(1, "rgba(255,198,41,0)");
+      c.fillStyle = g; c.fillRect(tx - 70 * s, horizon - 144 * s, 140 * s, 140 * s);
+      c.fillStyle = "#fff4cf";
+      for (let k = 0; k < 4; k++) c.fillRect(tx - 12 * s + k * 6.5 * s, horizon - 78 * s, 5 * s, 6 * s);
+      continue;
+    }
+    const h = (48 + hash(i, 2) * 26) * s;
+    const x0 = x + 10 * s, x1 = x + tile - 10 * s;
+    c.fillStyle = "#151b3a";
+    c.beginPath(); c.moveTo(x0, base); c.lineTo(x0, base - h); c.lineTo(x1, base - h + 14 * s); c.lineTo(x1, base); c.closePath(); c.fill();
+    c.strokeStyle = "rgba(255,198,41,.55)"; c.lineWidth = 2 * s;
+    c.beginPath(); c.moveTo(x0 - 4 * s, base - h - 4 * s); c.lineTo(x1 + 4 * s, base - h + 10 * s); c.stroke();
+    const step = 6 * s;
+    for (let row = 0; row < 5; row++) {
+      const ry = base - h + 12 * s + row * 8 * s;
+      for (let col = 0, cx = x0 + 6 * s; cx < x1 - 6 * s; col++, cx += step) {
+        const hv = hash(i * 131 + col, row);
+        if (hv < .3) continue;
+        c.fillStyle = crowd[Math.floor(hv * 1000) % crowd.length];
+        c.globalAlpha = .35 + hv * .35;
+        c.fillRect(cx, ry + (col % 2) * s, 2.6 * s, 3.2 * s);
+      }
+    }
+    c.globalAlpha = 1;
+    if (!reduceMotion.matches) {
+      for (let k = 0; k < 3; k++) {
+        if (hash(i * 7 + k, Math.floor(fx.time * 5)) > .97) {
+          const fxx = x0 + hash(i, k + 40) * (x1 - x0), fyy = base - h + 12 * s + hash(i, k + 50) * 34 * s;
+          const g = c.createRadialGradient(fxx, fyy, 0, fxx, fyy, 9 * s);
+          g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(255,255,255,0)");
+          c.fillStyle = g; c.fillRect(fxx - 9 * s, fyy - 9 * s, 18 * s, 18 * s);
+        }
+      }
+    }
+  }
+}
+
+function drawLamps(c, off) {
+  const { W, s, horizon, roadTop } = G;
+  const sp = 240 * s, px = off * .6;
+  for (let i = Math.floor(px / sp) - 1; i * sp - px < W + 40 * s; i++) {
+    const x = i * sp - px;
+    const hy = horizon - 30 * s;
+    // cône de lumière sodium
+    const cone = c.createLinearGradient(0, hy, 0, roadTop);
+    cone.addColorStop(0, "rgba(255,198,41,.22)"); cone.addColorStop(1, "rgba(255,198,41,0)");
+    c.fillStyle = cone;
+    c.beginPath(); c.moveTo(x + 14 * s, hy); c.lineTo(x - 30 * s, roadTop); c.lineTo(x + 62 * s, roadTop); c.closePath(); c.fill();
+    c.fillStyle = "#232a4d";
+    c.fillRect(x - 1.5 * s, hy, 3 * s, roadTop - hy - 6 * s);
+    c.fillRect(x - 1.5 * s, hy, 18 * s, 2.5 * s);
+    const g = c.createRadialGradient(x + 15 * s, hy + 3 * s, 0, x + 15 * s, hy + 3 * s, 22 * s);
+    g.addColorStop(0, "rgba(255,214,120,.95)"); g.addColorStop(.25, "rgba(255,198,41,.5)"); g.addColorStop(1, "rgba(255,198,41,0)");
+    c.fillStyle = g; c.fillRect(x - 8 * s, hy - 20 * s, 46 * s, 46 * s);
+  }
+}
+
+function drawRoad(c, off) {
+  const { W, H, s, roadTop, roadBot } = G;
+  // muret et panneaux
+  const wallTop = roadTop - 16 * s;
+  c.fillStyle = "#1a2040"; c.fillRect(0, wallTop, W, roadTop - wallTop);
+  c.fillStyle = "#3a4370"; c.fillRect(0, wallTop, W, 2 * s);
+  const ps = 360 * s, ppx = off * .95;
+  for (let i = Math.floor(ppx / ps); i * ps - ppx < W; i++) {
+    const x = i * ps - ppx;
+    c.fillStyle = hash(i, 3) < .5 ? "rgba(255,51,82,.55)" : "rgba(255,198,41,.45)";
+    c.fillRect(x + 20 * s, wallTop + 4 * s, 120 * s, 8 * s);
+  }
+  // asphalte
+  const ag = c.createLinearGradient(0, roadTop, 0, roadBot);
+  ag.addColorStop(0, "#181d33"); ag.addColorStop(1, "#10142a");
+  c.fillStyle = ag; c.fillRect(0, roadTop, W, roadBot - roadTop);
+  // vibreurs
+  const kw = 26 * s, kpx = off % (kw * 2);
+  for (const [y, h] of [[roadTop, 5 * s], [roadBot - 5 * s, 5 * s]]) {
+    c.fillStyle = "#e8ebf5"; c.fillRect(0, y, W, h);
+    c.fillStyle = "#ff3352";
+    for (let x = -kpx; x < W; x += kw * 2) c.fillRect(x, y, kw, h);
+  }
+  // pointillés centraux
+  const mid = (roadTop + roadBot) / 2 + 4 * s;
+  const dl = 44 * s, dpx = off % (dl * 2);
+  c.fillStyle = "rgba(232,235,245,.75)";
+  for (let x = -dpx; x < W; x += dl * 2) c.fillRect(x, mid - 1.5 * s, dl, 3 * s);
+  // ligne d'arrivée
+  if (fx.finishX !== null && fx.finishX > -40 && fx.finishX < W + 40) drawFinish(c, fx.finishX);
+  // bas-côté
+  c.fillStyle = "#0a1210"; c.fillRect(0, roadBot, W, H - roadBot);
+}
+
+function drawFinish(c, x) {
+  const { s, roadTop, roadBot } = G;
+  const sq = 7 * s;
+  for (let y = roadTop, r = 0; y < roadBot; y += sq, r++) {
+    for (let k = 0; k < 2; k++) {
+      c.fillStyle = (r + k) % 2 ? "#e8ebf5" : "#050816";
+      c.fillRect(x + k * sq, y, sq, Math.min(sq, roadBot - y));
+    }
+  }
+  // portique
+  const top = G.horizon - 6 * s;
+  c.fillStyle = "#2a3157";
+  c.fillRect(x - 4 * s, top, 4 * s, roadTop - top);
+  c.fillStyle = "#ffc629";
+  c.fillRect(x - 4 * s, top, 70 * s, 16 * s);
+  c.fillStyle = "#1a1300";
+  c.font = `italic 800 ${11 * s}px ${NUM_FONT}`;
+  c.textBaseline = "middle";
+  c.fillText("ARRIVÉE", x + 4 * s, top + 8.5 * s);
+}
+
+function drawCones(c, off) {
+  const { W, H, s } = G;
+  const sp = 200 * s, px = off * 1.25;
+  const by = H - 4 * s;
+  for (let i = Math.floor(px / sp); i * sp - px < W + 20; i++) {
+    const x = i * sp - px + 40 * s;
+    const h = 20 * s, w = 13 * s;
+    c.fillStyle = "#ff3352";
+    c.beginPath(); c.moveTo(x - w / 2, by); c.lineTo(x, by - h); c.lineTo(x + w / 2, by); c.closePath(); c.fill();
+    c.fillStyle = "#ffc629";
+    c.fillRect(x - w * .27, by - h * .55, w * .54, 3 * s);
+    c.fillStyle = "#05070d";
+    c.fillRect(x - w * .7, by, w * 1.4, 2.5 * s);
+  }
+}
+
+function drawParticles(c, dt, pxSpeed) {
+  const { W, s } = G;
+  // traînées de vitesse
+  if (fx.tier >= 1 && !reduceMotion.matches) {
+    const rate = fx.tier === 1 ? 18 : fx.tier === 2 ? 34 : 60;
+    let n = rate * dt;
+    while (n > 0) {
+      if (Math.random() < n) fx.streaks.push({ x: W + 10, y: Math.random() * G.H * .95, len: (40 + Math.random() * 90) * s, k: 1.4 + Math.random() * .8 });
+      n -= 1;
+    }
+  }
+  c.lineWidth = 1.5 * s;
+  for (let i = fx.streaks.length - 1; i >= 0; i--) {
+    const p = fx.streaks[i];
+    p.x -= pxSpeed * p.k * dt;
+    if (p.x + p.len < 0) { fx.streaks.splice(i, 1); continue; }
+    c.strokeStyle = fx.nitro ? "rgba(41,227,255,.55)" : "rgba(232,235,245,.4)";
+    c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + p.len, p.y); c.stroke();
+  }
+  // fumée
+  for (let i = fx.smoke.length - 1; i >= 0; i--) {
+    const p = fx.smoke[i];
+    p.life -= dt;
+    if (p.life <= 0) { fx.smoke.splice(i, 1); continue; }
+    p.x += (p.vx - pxSpeed * .6) * dt; p.y += p.vy * dt; p.r += 26 * s * dt;
+    c.fillStyle = `rgba(170,178,205,${(p.life / p.max) * .45})`;
+    c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+  }
+}
+
+function puffSmoke(n) {
+  const { s } = G;
+  const x = G.carX + G.carW * .05 + carOffsetX(), y = G.carLane - 6 * s;
+  for (let i = 0; i < n; i++) {
+    const max = .6 + Math.random() * .6;
+    fx.smoke.push({ x: x + Math.random() * G.carW * .7, y: y - Math.random() * 6 * s, r: (4 + Math.random() * 6) * s, vx: -20 - Math.random() * 40, vy: -10 - Math.random() * 30, life: max, max });
+  }
+}
+function carOffsetX() { return -G.carW * .12 * fx.skid; }
+
+function render(dt, pxSpeed) {
+  const c = bctx;
+  c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+  c.fillStyle = skyGrad; c.fillRect(0, 0, G.W, G.roadTop);
+  for (const st of stars) {
+    c.globalAlpha = reduceMotion.matches ? .6 : .35 + .4 * Math.abs(Math.sin(fx.time * 1.3 + st.tw * 9));
+    c.fillStyle = "#e8ebf5";
+    c.fillRect(st.x * G.W, st.y * G.horizon * .9, st.r, st.r);
+  }
+  c.globalAlpha = 1;
+  drawStands(c, fx.dist);
+  drawLamps(c, fx.dist);
+  drawRoad(c, fx.dist);
+  drawCones(c, fx.dist);
+  drawParticles(c, dt, pxSpeed);
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, el.canvas.width, el.canvas.height);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(buf, 0, 0);
+  if (fx.tier === 3 && !reduceMotion.matches) {
+    // flou de mouvement directionnel : copies décalées vers l'arrière
+    for (let k = 1; k <= 4; k++) {
+      ctx.globalAlpha = .2 - k * .03;
+      ctx.drawImage(buf, k * 7 * G.dpr, 0);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ================= Boucle ================= */
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000);
+  lastT = now;
+  fx.time += dt;
+
+  if (S.running) {
+    S.elapsed = (now - S.t0) / 1000;
+    const sec = Math.floor(S.elapsed);
+    while (S.samples.length < Math.min(sec, duration)) S.samples.push(liveWpm(now));
+    const left = Math.max(0, Math.ceil(duration - S.elapsed));
+    if (String(left) !== el.timer.textContent) {
+      el.timer.textContent = left;
+      el.timer.classList.toggle("low", left <= Math.min(10, duration / 3));
+    }
+    if (S.elapsed >= duration) finish();
+  }
+
+  // vitesse affichée
+  let target = 0;
+  if (S.running) target = liveWpm(now);
+  else if (S.finished && !S.resultsShown) target = Math.max(S.finalWpm, 35);
+  fx.penalty = Math.max(0, fx.penalty - dt / .9);
+  fx.boost = Math.max(0, fx.boost - dt / 2.5);
+  fx.skid = Math.max(0, fx.skid - dt / .5);
+  const goal = target * (1 - .6 * fx.penalty) * (1 + .15 * fx.boost);
+  fx.disp += (goal - fx.disp) * (1 - Math.exp(-dt * 4));
+  if (fx.disp < .05 && goal === 0) fx.disp = 0;
+
+  // paliers
+  const w = fx.disp;
+  fx.tier = w < 40 ? 0 : w < 70 ? 1 : w < 100 ? 2 : 3;
+  if (S.running) {
+    if (!fx.nitro && w > 100) setNitro(true);
+    else if (fx.nitro && w < 95) setNitro(false);
+  } else if (S.resultsShown && fx.nitro) setNitro(false);
+  if (fx.nitro) fx.tier = 3;
+
+  const pxSpeed = w * 6 * G.s;
+  fx.dist += pxSpeed * dt;
+
+  // ligne d'arrivée
+  if (S.running && S.elapsed >= duration - 5) {
+    fx.finishX = G.carX + G.carW + (duration - S.elapsed) * G.W * .11;
+  } else if (S.finished && fx.finishX !== null) {
+    fx.finishX -= pxSpeed * dt;
+  }
+  if (S.finished && !S.resultsShown) {
+    S.outro += dt;
+    if (S.outro > (reduceMotion.matches ? .3 : 1.6)) showResults();
+  }
+
+  render(dt, pxSpeed);
+
+  // voiture
+  const wheelR = G.carW * 12 / 200;
+  fx.wheelA += (pxSpeed * dt) / wheelR;
+  const deg = (fx.wheelA * 180 / Math.PI) % 360;
+  for (const wh of carWheels) wh.setAttribute("transform", `rotate(${deg.toFixed(1)} ${wh.dataset.cx} 53)`);
+  const calm = reduceMotion.matches;
+  const bob = calm ? 0 : Math.sin(fx.time * 28) * .6 * Math.min(1, w / 40);
+  const skidRot = calm ? 0 : -3 * fx.skid * Math.sin(fx.time * 45);
+  carEl.style.transform = `translate(${carOffsetX().toFixed(1)}px, ${bob.toFixed(2)}px) rotate(${skidRot.toFixed(2)}deg)`;
+  carEl.classList.toggle("flames-on", fx.tier >= 2 || fx.boost > .05);
+
+  // fumée continue pendant la glissade
+  if (fx.skid > .3 && Math.random() < .5) puffSmoke(1);
+
+  // tremblement
+  if (fx.tier >= 2 && !calm && S.running) {
+    const a = fx.tier === 3 ? 2.2 : 1.2;
+    el.trackWrap.style.transform = `translate(${((Math.random() - .5) * a).toFixed(2)}px, ${((Math.random() - .5) * a).toFixed(2)}px)`;
+  } else if (el.trackWrap.style.transform) {
+    el.trackWrap.style.transform = "";
+  }
+
+  // fantôme
+  const showGhost = S.best > 0;
+  ghostEl.style.display = showGhost ? "" : "none";
+  ghostTag.style.display = showGhost ? "" : "none";
+  if (showGhost) {
+    const t = S.running || S.finished ? Math.min(S.elapsed, duration) : 0;
+    const ghostWords = S.best * t / 60;
+    const meWords = S.finished ? S.correctKs / 5 : S.ksTimes.length / 5;
+    const gap = meWords - ghostWords;
+    const pxPerWord = 16 * G.s;
+    const off = clamp((ghostWords - meWords) * pxPerWord, -G.carX - G.gW * .5, G.ghostMax);
+    ghostEl.style.transform = `translateX(${off.toFixed(1)}px)`;
+    ghostTag.style.transform = `translateX(${off.toFixed(1)}px)`;
+    const gpx = (S.running ? S.best : 0) * 6 * G.s;
+    fx.ghostWheelA += (gpx * dt) / wheelR;
+    const gdeg = (fx.ghostWheelA * 180 / Math.PI) % 360;
+    for (const wh of ghostWheels) wh.setAttribute("transform", `rotate(${gdeg.toFixed(1)} ${wh.dataset.cx} 53)`);
+    if (S.running || S.finished) {
+      el.gapPill.hidden = false;
+      const g = Math.abs(gap) < .05 ? 0 : gap;
+      el.gapVal.textContent = `${g > 0 ? "+" : g < 0 ? "−" : ""}${Math.abs(g).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mots`;
+      el.gapPill.classList.toggle("ahead", g > 0);
+      el.gapPill.classList.toggle("behind", g < 0);
+    }
+  }
+
+  // compteur
+  gaugeParts.needle.setAttribute("transform", `rotate(${gaugeParts.ang(clamp(w, 0, GAUGE_MAX)).toFixed(2)} 100 100)`);
+  const rw = Math.round(w);
+  if (gaugeParts.wpm.textContent !== String(rw)) {
+    gaugeParts.wpm.textContent = rw;
+    gaugeParts.kmh.textContent = `${rw * 3} km/h`;
+  }
+
+  requestAnimationFrame(frame);
+}
+
+/* ================= Graphique de fin ================= */
+function drawChart(peak) {
+  const cv = el.chart;
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, H = r.height;
+  const pad = { l: 36, r: 12, t: 12, b: 26 };
+  const yMax = Math.max(40, Math.ceil((peak + 5) / 20) * 20);
+  const X = t => pad.l + (t / duration) * (W - pad.l - pad.r);
+  const Y = v => H - pad.b - (v / yMax) * (H - pad.t - pad.b);
+  const font = getComputedStyle(document.body).getPropertyValue("--f-ui");
+  c.clearRect(0, 0, W, H);
+  c.font = `12px ${font}`;
+  c.fillStyle = "#9aa1bd";
+  c.strokeStyle = "#262e4c"; c.lineWidth = 1;
+  c.textAlign = "right"; c.textBaseline = "middle";
+  for (let v = 0; v <= yMax; v += 20) {
+    c.beginPath(); c.moveTo(pad.l, Y(v) + .5); c.lineTo(W - pad.r, Y(v) + .5); c.stroke();
+    c.fillText(v, pad.l - 6, Y(v));
+  }
+  c.textAlign = "center"; c.textBaseline = "top";
+  const step = duration <= 30 ? 5 : duration <= 60 ? 10 : 20;
+  for (let t = 0; t <= duration; t += step) c.fillText(`${t} s`, X(t), H - pad.b + 7);
+
+  const pts = [[0, 0], ...S.samples.map((v, i) => [i + 1, v])];
+  // aire
+  const grad = c.createLinearGradient(0, pad.t, 0, H - pad.b);
+  grad.addColorStop(0, "rgba(255,198,41,.35)"); grad.addColorStop(1, "rgba(255,198,41,0)");
+  c.beginPath(); c.moveTo(X(0), Y(0));
+  for (const [t, v] of pts) c.lineTo(X(t), Y(v));
+  c.lineTo(X(pts[pts.length - 1][0]), Y(0)); c.closePath();
+  c.fillStyle = grad; c.fill();
+  // courbe
+  c.beginPath();
+  pts.forEach(([t, v], i) => i ? c.lineTo(X(t), Y(v)) : c.moveTo(X(t), Y(v)));
+  c.strokeStyle = "#ffc629"; c.lineWidth = 2.5; c.lineJoin = "round"; c.stroke();
+  // WPM final
+  c.setLineDash([5, 5]); c.strokeStyle = "rgba(232,235,245,.55)"; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(pad.l, Y(S.finalWpm)); c.lineTo(W - pad.r, Y(S.finalWpm)); c.stroke();
+  c.setLineDash([]);
+  const label = `final ${S.finalWpm}`;
+  const lw = c.measureText(label).width + 10;
+  const ly = clamp(Y(S.finalWpm) - 20, pad.t, H - pad.b - 18);
+  c.fillStyle = "rgba(10,14,31,.9)";
+  c.fillRect(pad.l + 6, ly, lw, 17);
+  c.fillStyle = "#e8ebf5"; c.textAlign = "left"; c.textBaseline = "middle";
+  c.fillText(label, pad.l + 11, ly + 9);
+  // fautes
+  const at = t => {
+    const i = Math.floor(t);
+    const a = pts[Math.min(i, pts.length - 1)][1], b = pts[Math.min(i + 1, pts.length - 1)][1];
+    return a + (b - a) * (t - i);
+  };
+  for (const f of S.faults) {
+    const t = clamp(f.t, 0, duration);
+    c.beginPath(); c.arc(X(t), Y(at(t)), 4.5, 0, Math.PI * 2);
+    c.fillStyle = "#ff3352"; c.fill();
+    c.strokeStyle = "#0a0e1f"; c.lineWidth = 1.5; c.stroke();
+  }
+  cv.setAttribute("aria-label", `Courbe de vitesse : pointe ${Math.round(peak)} WPM, ${S.faults.length} faute${S.faults.length > 1 ? "s" : ""}.`);
+}
+
+/* ================= Événements ================= */
+el.input.addEventListener("input", handleInput);
+el.input.addEventListener("compositionend", () => handleInput({ isComposing: false }));
+el.restart.addEventListener("click", restart);
+el.again.addEventListener("click", restart);
+for (const g of document.querySelectorAll(".seg")) {
+  const btns = [...g.querySelectorAll("button")];
+  for (const b of btns) b.addEventListener("click", () => applySetting(g.dataset.group, b.dataset.value));
+  g.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const i = btns.findIndex(b => b.getAttribute("aria-checked") === "true");
+    const next = btns[(i + (e.key === "ArrowRight" ? 1 : -1) + btns.length) % btns.length];
+    applySetting(g.dataset.group, next.dataset.value);
+    next.focus();
+  });
+}
+el.showTx.addEventListener("change", () => {
+  showTx = el.showTx.checked;
+  savePrefs();
+  syncControls();
+  txScroll();
+  // rendre la main au champ de frappe : sinon les lettres suivantes sont perdues et Espace décoche l'option
+  if (!S.finished) el.input.focus({ preventScroll: true });
+  revealTranscript();
+});
+document.addEventListener("keydown", e => {
+  const plainTab = e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+  if (plainTab || e.key === "Escape") {
+    e.preventDefault();
+    restart();
+    return;
+  }
+  // une lettre tapée hors du champ y ramène le focus
+  // (Espace reste à l'interrupteur quand il a le focus, pour pouvoir le basculer au clavier)
+  const a = document.activeElement;
+  if (!S.finished && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
+      && a !== el.input && !(a instanceof HTMLButtonElement) && !(a === el.showTx && e.key === " ")) {
+    el.input.focus();
+  }
+});
+new ResizeObserver(() => resize()).observe(el.trackWrap);
+window.addEventListener("resize", () => { if (S && S.resultsShown && !el.results.hidden) drawChart(Math.max(0, ...S.samples)); });
+
+syncControls();
+restart();
+resize();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
